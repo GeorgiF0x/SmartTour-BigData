@@ -240,14 +240,25 @@ def ensure_collection(session):
     return call("POST", "/api/collection", {"name": COLLECTION, "color": "#D71921"}, session=session)["id"]
 
 
+def collection_items(collection_id, model, session):
+    return call("GET", f"/api/collection/{collection_id}/items?models={model}", session=session)["data"]
+
+
 def clear_collection(collection_id, session):
     """Archiva lo que creó una ejecución anterior para no duplicar preguntas ni cuadros de mando."""
-    items = call("GET", f"/api/collection/{collection_id}/items", session=session)
-    for item in items.get("data", []):
-        if item["model"] == "dashboard":
-            call("PUT", f"/api/dashboard/{item['id']}", {"archived": True}, session=session)
-        elif item["model"] == "card":
-            call("PUT", f"/api/card/{item['id']}", {"archived": True}, session=session)
+    for model, endpoint in (("dashboard", "dashboard"), ("card", "card")):
+        for item in collection_items(collection_id, model, session):
+            call("PUT", f"/api/{endpoint}/{item['id']}", {"archived": True}, session=session)
+        left = collection_items(collection_id, model, session)
+        if left:
+            raise SystemExit(f"No se pudieron archivar {len(left)} elementos de tipo {model} de la colección.")
+
+
+def show_on_login(dashboard_id, session):
+    """Fija el cuadro de mando en la colección y lo usa como página de inicio de Metabase."""
+    call("PUT", f"/api/dashboard/{dashboard_id}", {"collection_position": 1}, session=session)
+    call("PUT", "/api/setting/custom-homepage", {"value": True}, session=session)
+    call("PUT", "/api/setting/custom-homepage-dashboard", {"value": dashboard_id}, session=session)
 
 
 def main():
@@ -279,9 +290,10 @@ def main():
                        "(2024-2025). Todas las preguntas leen el schema dw (sql/06_dw_views.sql).",
     }, session=session)
     call("PUT", f"/api/dashboard/{dashboard['id']}", {"dashcards": dashcards}, session=session)
+    show_on_login(dashboard["id"], session)
 
     print(f"{len(CARDS)} preguntas en la colección «{COLLECTION}»")
-    print(f"Cuadro de mando: {METABASE}/dashboard/{dashboard['id']}")
+    print(f"Cuadro de mando (también es la página de inicio): {METABASE}/dashboard/{dashboard['id']}")
 
 
 if __name__ == "__main__":
