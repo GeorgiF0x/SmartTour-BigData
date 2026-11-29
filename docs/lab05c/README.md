@@ -91,7 +91,7 @@ El script, que solo usa la librería estándar, hace por la API lo mismo que se 
 3. Crea la colección **SmartTour** con 18 preguntas SQL sobre los tres procesos.
 4. Monta el cuadro de mando **SmartTour · Turismo en Castilla y León**.
 
-Se puede volver a ejecutar: archiva lo que creó antes y lo vuelve a crear.
+El cuadro de mando queda como **página de inicio** de Metabase, así que es lo primero que se ve al entrar. El script se puede volver a ejecutar: archiva lo que creó antes, comprueba que no queda nada y lo vuelve a crear.
 
 | | |
 |---|---|
